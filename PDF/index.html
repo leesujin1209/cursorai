@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF 분리기</title>
+  <style>
+    :root {
+      --bg: #f7f7f8;
+      --card: #ffffff;
+      --text: #111111;
+      --sub: #444444;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-disabled: #9ca3af;
+    }
+    body.dark {
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e5e7eb;
+      --sub: #cbd5e1;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-disabled: #64748b;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .card {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+    p {
+      margin: 0 0 16px;
+      color: var(--sub);
+      line-height: 1.4;
+    }
+    input,
+    button {
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    input[type="file"] {
+      width: 100%;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      flex: 1;
+    }
+    #themeBtn {
+      flex: 0 0 auto;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button:disabled {
+      background: var(--primary-disabled);
+      cursor: not-allowed;
+    }
+    .preview {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .thumb {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .thumb canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .thumb label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--sub);
+    }
+    .status {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--sub);
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <h1>PDF 분리기</h1>
+      <button id="themeBtn" type="button" title="모드 전환">
+        <i data-lucide="moon"></i>
+      </button>
+    </div>
+    <p>PDF를 선택하면 페이지별 PDF로 분리해 ZIP 파일로 내려받습니다.</p>
+    <input id="pdfFile" type="file" accept=".pdf,application/pdf" />
+    <div class="controls">
+      <button id="selectAllBtn" type="button">
+        <i data-lucide="check-square"></i>
+        전체 선택
+      </button>
+      <button id="clearAllBtn" type="button">
+        <i data-lucide="square"></i>
+        전체 해제
+      </button>
+      <button id="splitBtn" type="button">
+        <i data-lucide="scissors"></i>
+        분리해서 ZIP 다운로드
+      </button>
+    </div>
+    <div id="preview" class="preview"></div>
+    <div id="status" class="status"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const fileInput = document.getElementById("pdfFile");
+    const splitBtn = document.getElementById("splitBtn");
+    const selectAllBtn = document.getElementById("selectAllBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const previewEl = document.getElementById("preview");
+    const themeBtn = document.getElementById("themeBtn");
+    const statusEl = document.getElementById("status");
+
+    function setStatus(message) {
+      statusEl.textContent = message;
+    }
+
+    function safeName(name) {
+      return name.replace(/[\\/:*?"<>|]/g, "_");
+    }
+
+    function selectedPages() {
+      const checks = previewEl.querySelectorAll('input[type="checkbox"][data-page]');
+      const pages = [];
+      checks.forEach((check) => {
+        if (check.checked) pages.push(Number(check.dataset.page));
+      });
+      return pages.sort((a, b) => a - b);
+    }
+
+    function setAllChecked(value) {
+      const checks = previewEl.querySelectorAll('input[type="checkbox"][data-page]');
+      checks.forEach((check) => {
+        check.checked = value;
+      });
+    }
+
+    async function renderPreview(file) {
+      previewEl.innerHTML = "";
+      const data = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data }).promise;
+
+      for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+        const page = await pdf.getPage(pageNo);
+        const viewport = page.getViewport({ scale: 0.3 });
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        const wrap = document.createElement("div");
+        wrap.className = "thumb";
+        const label = document.createElement("label");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = true;
+        check.dataset.page = String(pageNo);
+        const text = document.createElement("span");
+        text.textContent = pageNo + " 페이지";
+        label.appendChild(check);
+        label.appendChild(text);
+        wrap.appendChild(canvas);
+        wrap.appendChild(label);
+        previewEl.appendChild(wrap);
+      }
+    }
+
+    async function splitPdfToZip(file, pagesToSplit) {
+      const buffer = await file.arrayBuffer();
+      const sourcePdf = await PDFLib.PDFDocument.load(buffer);
+      const totalPages = sourcePdf.getPageCount();
+
+      if (!totalPages) throw new Error("페이지가 없는 PDF입니다.");
+      if (!pagesToSplit.length) throw new Error("분리할 페이지를 선택하세요.");
+
+      const zip = new JSZip();
+      const baseName = safeName(file.name.replace(/\.pdf$/i, "")) || "split_pdf";
+
+      for (let i = 0; i < pagesToSplit.length; i++) {
+        const pageIndex = pagesToSplit[i] - 1;
+        if (pageIndex < 0 || pageIndex >= totalPages) continue;
+        setStatus(`처리 중... (${i + 1}/${pagesToSplit.length})`);
+        const newPdf = await PDFLib.PDFDocument.create();
+        const [page] = await newPdf.copyPages(sourcePdf, [pageIndex]);
+        newPdf.addPage(page);
+        const bytes = await newPdf.save();
+        const pageNo = String(pagesToSplit[i]).padStart(3, "0");
+        zip.file(`${baseName}_page_${pageNo}.pdf`, bytes);
+      }
+
+      setStatus("ZIP 생성 중...");
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(zipBlob);
+      link.download = `${baseName}_split.zip`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function applyTheme(mode) {
+      if (mode === "dark") {
+        document.body.classList.add("dark");
+      } else {
+        document.body.classList.remove("dark");
+      }
+      localStorage.setItem("pdf_splitter_theme", mode);
+    }
+
+    const savedTheme = localStorage.getItem("pdf_splitter_theme") || "light";
+    applyTheme(savedTheme);
+
+    themeBtn.addEventListener("click", () => {
+      const dark = document.body.classList.contains("dark");
+      applyTheme(dark ? "light" : "dark");
+    });
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      try {
+        setStatus("미리보기 생성 중...");
+        await renderPreview(file);
+        setStatus("미리보기 완료. 분리할 페이지를 선택하세요.");
+      } catch (err) {
+        previewEl.innerHTML = "";
+        setStatus("미리보기 오류: " + (err && err.message ? err.message : "알 수 없는 오류"));
+      }
+    });
+
+    selectAllBtn.addEventListener("click", () => setAllChecked(true));
+    clearAllBtn.addEventListener("click", () => setAllChecked(false));
+
+    splitBtn.addEventListener("click", async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        setStatus("먼저 PDF 파일을 선택하세요.");
+        return;
+      }
+
+      splitBtn.disabled = true;
+      try {
+        setStatus("시작합니다...");
+        await splitPdfToZip(file, selectedPages());
+        setStatus("완료! ZIP 다운로드를 확인하세요.");
+      } catch (err) {
+        setStatus("오류: " + (err && err.message ? err.message : "알 수 없는 오류"));
+      } finally {
+        splitBtn.disabled = false;
+      }
+    });
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>

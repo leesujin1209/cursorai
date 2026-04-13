@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>사과 게임</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1 class="title">사과 게임</h1>
+      <p class="desc">마우스나 손가락으로 끌어 사과를 감싸면, 안에 있는 숫자의 <strong>합이 10</strong>일 때 사과가 사라지고 점수가 올라갑니다.</p>
+    </header>
+
+    <section class="hud" aria-live="polite">
+      <div class="hud-item">점수 <span class="hud-value" id="score">0</span></div>
+      <div class="hud-item">남은 시간 <span class="hud-value" id="timer">2:00</span></div>
+    </section>
+
+    <div class="board-outer">
+      <div class="board-wrap" id="boardWrap">
+        <div class="selection-layer" id="selectionLayer" aria-hidden="true"></div>
+        <div class="grid" id="grid" role="grid" aria-label="사과 격자"></div>
+      </div>
+      <p class="drag-hint" id="dragHint">합: <span id="sumPreview">—</span></p>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="btn primary" id="btnStart">게임 시작</button>
+      <button type="button" class="btn" id="btnRestart">다시 하기</button>
+    </div>
+  </main>
+
+  <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+    <div class="overlay-card">
+      <h2 id="overlayTitle">게임 종료</h2>
+      <p class="overlay-score">최종 점수 <strong id="finalScore">0</strong></p>
+      <button type="button" class="btn primary" id="btnPlayAgain">한 판 더</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

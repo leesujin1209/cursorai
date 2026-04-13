@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rainfall Dodge</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <h1>Rainfall Dodge</h1>
+      <p class="guide">
+        좌우 방향키 또는 A/D로 움직여 비를 피하세요.
+      </p>
+
+      <section class="hud">
+        <div>점수: <span id="score">0</span></div>
+        <div>최고점: <span id="best-score">0</span></div>
+        <div>하트: <span id="hearts">♥♥♥</span></div>
+      </section>
+
+      <div class="canvas-wrap">
+        <canvas id="game-canvas" width="480" height="640" aria-label="rainfall game"></canvas>
+        <div id="game-over-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+          <div class="overlay-card">
+            <p class="overlay-title">Game Over</p>
+            <p class="overlay-sub">빗방울에 휩쓸렸어요 ☔</p>
+            <div class="overlay-scores">
+              <div>최종 점수: <span id="final-score">0</span></div>
+              <div>최고 점수: <span id="overlay-best-score">0</span></div>
+            </div>
+            <button id="overlay-restart-btn">한 번 더 도전</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="start-btn">게임 시작</button>
+        <button id="restart-btn" disabled>다시 시작</button>
+      </div>
+      <p id="status-text">시작 버튼을 눌러 게임을 시작하세요.</p>
+    </main>
+
+    <script src="./game.js"></script>
+  </body>
+</html>

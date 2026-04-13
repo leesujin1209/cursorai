@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>포트폴리오 매니저</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-weak: #dbeafe;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --ok: #059669;
+      --shadow: 0 10px 24px rgba(17, 24, 39, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      width: min(1060px, 92%);
+      margin: 28px auto 50px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    h1, h2 { margin: 0 0 12px; }
+    h1 { font-size: 1.45rem; }
+    h2 { font-size: 1.1rem; }
+
+    .desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fafafa;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 1.2rem;
+      margin-bottom: 4px;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 10px;
+      font: inherit;
+      background: white;
+    }
+
+    textarea { min-height: 84px; resize: vertical; }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 13px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-soft { background: var(--primary-weak); color: #1e40af; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 160px;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+      background: #fff;
+    }
+
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.86rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      color: #374151;
+    }
+
+    .status {
+      display: inline-block;
+      font-size: 0.78rem;
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: #eef2ff;
+      color: #4338ca;
+    }
+
+    .status.done {
+      background: #dcfce7;
+      color: var(--ok);
+    }
+
+    .small-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 22px;
+      background: #fbfbfb;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    @media (max-width: 760px) {
+      form { grid-template-columns: 1fr; }
+      .toolbar { grid-template-columns: 1fr; }
+      .item-top { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <h1>포트폴리오 매니저</h1>
+      <p class="desc">프로젝트를 추가/관리하고, 기술 스택과 상태를 한눈에 확인하세요. 데이터는 이 브라우저에 저장됩니다.</p>
+      <div class="stats">
+        <div class="stat"><b id="totalCount">0</b><span>전체 프로젝트</span></div>
+        <div class="stat"><b id="doneCount">0</b><span>완료</span></div>
+        <div class="stat"><b id="progressCount">0</b><span>진행중</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 id="formTitle">새 프로젝트 추가</h2>
+      <form id="projectForm">
+        <div>
+          <label for="title">프로젝트 이름</label>
+          <input id="title" required placeholder="예: 개인 블로그 리뉴얼" />
+        </div>
+        <div>
+          <label for="role">내 역할</label>
+          <input id="role" placeholder="예: 기획, 프론트엔드 개발" />
+        </div>
+        <div class="full">
+          <label for="description">설명</label>
+          <textarea id="description" placeholder="프로젝트 목적, 핵심 기능, 성과를 적어보세요."></textarea>
+        </div>
+        <div>
+          <label for="tech">기술 스택 (쉼표로 구분)</label>
+          <input id="tech" placeholder="예: HTML, CSS, JavaScript" />
+        </div>
+        <div>
+          <label for="status">진행 상태</label>
+          <select id="status">
+            <option value="in-progress">진행중</option>
+            <option value="done">완료</option>
+          </select>
+        </div>
+        <div>
+          <label for="url">프로젝트 URL</label>
+          <input id="url" placeholder="https://example.com" />
+        </div>
+        <div>
+          <label for="period">진행 기간</label>
+          <input id="period" placeholder="예: 2025.01 - 2025.03" />
+        </div>
+        <div class="full actions">
+          <button class="btn-primary" type="submit" id="saveBtn">저장</button>
+          <button class="btn-soft" type="button" id="cancelEditBtn" hidden>수정 취소</button>
+          <button class="btn-danger" type="button" id="clearAllBtn">전체 삭제</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>프로젝트 목록</h2>
+      <div class="toolbar">
+        <input id="searchInput" placeholder="이름, 설명, 기술 스택으로 검색" />
+        <select id="filterStatus">
+          <option value="all">전체 상태</option>
+          <option value="in-progress">진행중</option>
+          <option value="done">완료</option>
+        </select>
+      </div>
+      <div id="projectList" class="list"></div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "portfolio-manager-items-v1";
+    let projects = loadProjects();
+    let editingId = null;
+
+    const projectForm = document.getElementById("projectForm");
+    const formTitle = document.getElementById("formTitle");
+    const saveBtn = document.getElementById("saveBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const searchInput = document.getElementById("searchInput");
+    const filterStatus = document.getElementById("filterStatus");
+    const projectList = document.getElementById("projectList");
+    const totalCount = document.getElementById("totalCount");
+    const doneCount = document.getElementById("doneCount");
+    const progressCount = document.getElementById("progressCount");
+
+    projectForm.addEventListener("submit", onSubmit);
+    cancelEditBtn.addEventListener("click", resetForm);
+    clearAllBtn.addEventListener("click", clearAll);
+    searchInput.addEventListener("input", render);
+    filterStatus.addEventListener("change", render);
+
+    render();
+
+    function onSubmit(event) {
+      event.preventDefault();
+      const payload = getFormValues();
+
+      if (editingId) {
+        projects = projects.map((p) => (p.id === editingId ? { ...p, ...payload } : p));
+      } else {
+        projects.unshift({ id: crypto.randomUUID(), createdAt: Date.now(), ...payload });
+      }
+
+      persist();
+      resetForm();
+      render();
+    }
+
+    function getFormValues() {
+      const techTokens = document.getElementById("tech").value
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      return {
+        title: document.getElementById("title").value.trim(),
+        role: document.getElementById("role").value.trim(),
+        description: document.getElementById("description").value.trim(),
+        tech: techTokens,
+        status: document.getElementById("status").value,
+        url: document.getElementById("url").value.trim(),
+        period: document.getElementById("period").value.trim()
+      };
+    }
+
+    function render() {
+      const keyword = searchInput.value.trim().toLowerCase();
+      const statusFilter = filterStatus.value;
+
+      const filtered = projects.filter((p) => {
+        const text = [p.title, p.role, p.description, p.period, ...(p.tech || [])].join(" ").toLowerCase();
+        const keywordMatch = !keyword || text.includes(keyword);
+        const statusMatch = statusFilter === "all" || p.status === statusFilter;
+        return keywordMatch && statusMatch;
+      });
+
+      updateStats();
+
+      if (!filtered.length) {
+        projectList.innerHTML = '<div class="empty">표시할 프로젝트가 없습니다. 새 프로젝트를 추가해보세요.</div>';
+        return;
+      }
+
+      projectList.innerHTML = filtered.map((p) => renderItem(p)).join("");
+      bindItemEvents();
+    }
+
+    function renderItem(project) {
+      const safeTitle = escapeHtml(project.title);
+      const safeRole = escapeHtml(project.role || "-");
+      const safeDescription = escapeHtml(project.description || "");
+      const safePeriod = escapeHtml(project.period || "-");
+      const safeUrl = normalizeUrl(project.url || "");
+      const statusLabel = project.status === "done" ? "완료" : "진행중";
+      const statusClass = project.status === "done" ? "status done" : "status";
+      const tags = (project.tech || []).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("");
+
+      return `
+        <article class="item" data-id="${project.id}">
+          <div class="item-top">
+            <div>
+              <h3 class="title">${safeTitle}</h3>
+              <div class="meta">
+                <span>역할: ${safeRole}</span>
+                <span>기간: ${safePeriod}</span>
+                <span class="${statusClass}">${statusLabel}</span>
+              </div>
+            </div>
+            <div class="small-actions">
+              <button class="btn-soft" data-action="edit">수정</button>
+              <button class="btn-danger" data-action="delete">삭제</button>
+            </div>
+          </div>
+          ${safeDescription ? `<div>${safeDescription.replace(/\n/g, "<br />")}</div>` : ""}
+          ${tags ? `<div class="tags">${tags}</div>` : ""}
+          ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a>` : ""}
+        </article>
+      `;
+    }
+
+    function bindItemEvents() {
+      projectList.querySelectorAll("[data-action='edit']").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          const id = event.target.closest(".item").dataset.id;
+          startEdit(id);
+        });
+      });
+
+      projectList.querySelectorAll("[data-action='delete']").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          const id = event.target.closest(".item").dataset.id;
+          removeItem(id);
+        });
+      });
+    }
+
+    function startEdit(id) {
+      const target = projects.find((p) => p.id === id);
+      if (!target) return;
+
+      editingId = id;
+      formTitle.textContent = "프로젝트 수정";
+      saveBtn.textContent = "수정 저장";
+      cancelEditBtn.hidden = false;
+
+      document.getElementById("title").value = target.title || "";
+      document.getElementById("role").value = target.role || "";
+      document.getElementById("description").value = target.description || "";
+      document.getElementById("tech").value = (target.tech || []).join(", ");
+      document.getElementById("status").value = target.status || "in-progress";
+      document.getElementById("url").value = target.url || "";
+      document.getElementById("period").value = target.period || "";
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetForm() {
+      projectForm.reset();
+      editingId = null;
+      formTitle.textContent = "새 프로젝트 추가";
+      saveBtn.textContent = "저장";
+      cancelEditBtn.hidden = true;
+      document.getElementById("status").value = "in-progress";
+    }
+
+    function removeItem(id) {
+      projects = projects.filter((p) => p.id !== id);
+      persist();
+      render();
+    }
+
+    function clearAll() {
+      if (!projects.length) return;
+      const ok = confirm("모든 프로젝트를 삭제할까요?");
+      if (!ok) return;
+
+      projects = [];
+      persist();
+      resetForm();
+      render();
+    }
+
+    function updateStats() {
+      const total = projects.length;
+      const done = projects.filter((p) => p.status === "done").length;
+      const progress = total - done;
+
+      totalCount.textContent = total;
+      doneCount.textContent = done;
+      progressCount.textContent = progress;
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+    }
+
+    function loadProjects() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function normalizeUrl(value) {
+      const trimmed = value.trim();
+      if (!trimmed) return "";
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return "https://" + trimmed;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+  </script>
+</body>
+</html>
